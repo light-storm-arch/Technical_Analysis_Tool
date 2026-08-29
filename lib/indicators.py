@@ -204,9 +204,10 @@ def rsi(close: pd.Series, length: int = 14) -> pd.Series:
     delta = _as_float(close).diff()
     gain = delta.clip(lower=0.0)
     loss = (-delta).clip(lower=0.0)
-    # diff() leaves bar 0 NaN; zero it so the seed averages `length` real bars.
-    gain.iloc[:1] = 0.0
-    loss.iloc[:1] = 0.0
+    # Bar 0 has no price change, so it stays NaN rather than being zero-filled:
+    # rma() skips leading NaNs, which makes the Wilder seed the mean of the
+    # first `length` *real* changes.  Zero-filling would dilute that seed and
+    # shift it a bar early.
     avg_gain = rma(gain, length)
     avg_loss = rma(loss, length)
     rs = _safe_div(avg_gain, avg_loss)
@@ -240,11 +241,14 @@ def adx(
     h, l, c = _as_float(high), _as_float(low), _as_float(close)
     up = h.diff()
     down = -l.diff()
-    plus_dm = up.where((up > down) & (up > 0), 0.0)
-    minus_dm = down.where((down > up) & (down > 0), 0.0)
-    plus_dm.iloc[:1] = 0.0
-    minus_dm.iloc[:1] = 0.0
-
+    # .where() would turn bar 0's NaN into 0.0 along with every genuine
+    # no-movement bar, so the NaN mask is reapplied: directional movement is
+    # undefined on bar 0, and keeping it NaN makes the Wilder seed the mean of
+    # `length` real bars instead of diluting it with a fabricated zero.
+    plus_dm = up.where((up > down) & (up > 0), 0.0).where(up.notna())
+    minus_dm = down.where((down > up) & (down > 0), 0.0).where(down.notna())
+    # True Range *is* defined on bar 0 (as high - low), so it seeds one bar
+    # earlier -- the same slight asymmetry TradingView's ta.dmi has.
     atr_ = rma(true_range(h, l, c), length)
     plus_di = 100.0 * _safe_div(rma(plus_dm, length), atr_)
     minus_di = 100.0 * _safe_div(rma(minus_dm, length), atr_)

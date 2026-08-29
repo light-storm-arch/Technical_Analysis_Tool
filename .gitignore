@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+
+# Local, per-user state written by the app at runtime.
+layouts.json
+watchlist.json

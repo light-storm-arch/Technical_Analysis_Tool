@@ -1,0 +1,14 @@
+# Pinned so the app behaves identically on a fresh machine.
+streamlit==1.62.0
+yfinance==1.7.0
+pandas==3.0.5
+numpy==2.4.6
+plotly==7.0.0
+
+# Testing only.
+pytest==9.1.1
+
+# Not required: pandas-ta is published only for Python >= 3.12 as a 0.4.x beta
+# and raises on Supertrend under pandas 3, so every indicator is implemented in
+# lib/indicators.py instead. tests/test_indicators.py will cross-check against
+# pandas-ta if you happen to have it installed, and skips those checks if not.

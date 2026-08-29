@@ -40,6 +40,9 @@ def _pick_from_watchlist() -> None:
 
 
 with st.sidebar:
+    # The nav above labels this page from its filename ("app"); the title makes
+    # the sidebar self-describing without renaming the documented entry point.
+    st.markdown("## 📈 Technical Analysis")
     st.markdown("### Chart")
     st.text_input(
         "Ticker or ratio", key="symbol_input",

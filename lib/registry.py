@@ -99,6 +99,7 @@ class Trace:
     marker_symbol: str = "circle"
     colors: pd.Series | None = None   # per-bar colours, for bar traces
     legend: bool = True
+    hover: bool = True                # False for invisible fill-helper traces
 
 
 @dataclass
@@ -133,7 +134,12 @@ def _rgba(hex_color: str, alpha: float) -> str:
 
 
 def _band(frame: pd.DataFrame, color: str, name: str, shade: float = 0.10) -> list[Trace]:
-    """Upper/lower band pair with a shaded interior and a dashed midline."""
+    """Upper/lower band pair with a shaded interior and a dashed midline.
+
+    Order matters: Plotly's ``tonexty`` fills to the *previous* trace, so the
+    lower band must come directly after the upper one to shade the whole
+    channel.  Putting the midline between them would fill only the bottom half.
+    """
     traces = [
         Trace(f"{name} upper", frame["upper"], color=color, width=1.2),
         Trace(
@@ -142,13 +148,7 @@ def _band(frame: pd.DataFrame, color: str, name: str, shade: float = 0.10) -> li
         ),
     ]
     if "mid" in frame:
-        traces.insert(1, Trace(f"{name} mid", frame["mid"], color=color, width=1.0, dash="dot"))
-        # Shade from the midline, not the upper band, so the fill covers the
-        # whole channel rather than only its top half.
-        traces[2] = Trace(
-            f"{name} lower", frame["lower"], color=color, width=1.2,
-            fill="tonexty", fillcolor=_rgba(color, shade),
-        )
+        traces.append(Trace(f"{name} mid", frame["mid"], color=color, width=1.0, dash="dot"))
     return traces
 
 
@@ -263,9 +263,13 @@ def _b_ichimoku(frame, spec, ctx):
         Trace("Senkou B", b, color=_rgba(DOWN, 0.55), width=1.0),
         Trace("Senkou A", a, color=_rgba(UP, 0.55), width=1.0,
               fill="tonexty", fillcolor=_rgba(DOWN, 0.10)),
-        Trace("Cloud (bull)", b.where(a >= b), color="rgba(0,0,0,0)", width=0.1, legend=False),
-        Trace("Cloud (bull) ", bullish, color="rgba(0,0,0,0)", width=0.1,
-              fill="tonexty", fillcolor=_rgba(UP, 0.16), legend=False),
+        # Two invisible traces re-shade the region where A > B green, on top of
+        # the red fill above. They carry no information of their own, so they
+        # are kept out of both the legend and the hover box.
+        Trace("cloud-floor", b.where(a >= b), color="rgba(0,0,0,0)", width=0.1,
+              legend=False, hover=False),
+        Trace("cloud-bull", bullish, color="rgba(0,0,0,0)", width=0.1,
+              fill="tonexty", fillcolor=_rgba(UP, 0.16), legend=False, hover=False),
         Trace("Tenkan", frame["tenkan"], color=color, width=1.4),
         Trace("Kijun", frame["kijun"], color="#c0392b", width=1.4),
         Trace("Chikou", frame["chikou"], color=MUTED, width=1.1, dash="dot"),
@@ -500,10 +504,6 @@ DEFINITIONS: dict[str, IndicatorDef] = {d.key: d for d in [
         summary="Raw traded volume, coloured by the bar's direction.",
     ),
 ]}
-
-OVERLAY_KEYS = [k for k, d in DEFINITIONS.items() if d.is_overlay]
-SUBPLOT_KEYS = [k for k, d in DEFINITIONS.items() if not d.is_overlay]
-
 
 def available_keys(bars: Bars | None) -> list[str]:
     """Indicator keys that make sense for the loaded series.

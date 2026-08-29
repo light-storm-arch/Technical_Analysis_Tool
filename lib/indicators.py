@@ -32,10 +32,10 @@ import numpy as np
 import pandas as pd
 
 __all__ = [
-    "sma", "ema", "rma", "wma",
+    "sma", "ema", "rma",
     "bollinger", "keltner", "true_range", "atr",
     "rsi", "macd", "adx", "stochastic", "williams_r",
-    "obv", "volume_profile_ma", "anchored_vwap",
+    "obv", "anchored_vwap",
     "ichimoku", "psar", "supertrend",
     "bollinger_squeeze",
 ]
@@ -97,14 +97,6 @@ def ema(series: pd.Series, length: int) -> pd.Series:
 def rma(series: pd.Series, length: int) -> pd.Series:
     """Wilder's smoothed moving average (alpha = 1 / length)."""
     return _seeded_ewm(series, length, alpha=1.0 / length)
-
-
-def wma(series: pd.Series, length: int) -> pd.Series:
-    """Linearly weighted moving average (used by HMA-style variants)."""
-    weights = np.arange(1, length + 1, dtype="float64")
-    return _as_float(series).rolling(length, min_periods=length).apply(
-        lambda w: float(np.dot(w, weights) / weights.sum()), raw=True
-    )
 
 
 def _highest(series: pd.Series, length: int) -> pd.Series:
@@ -295,11 +287,6 @@ def obv(close: pd.Series, volume: pd.Series) -> pd.Series:
     v = _as_float(volume).fillna(0.0)
     direction = np.sign(c.diff().fillna(0.0))
     return (direction * v).cumsum()
-
-
-def volume_profile_ma(volume: pd.Series, length: int = 20) -> pd.Series:
-    """Simple moving average of volume (the usual 'is this bar heavy?' line)."""
-    return sma(volume, length)
 
 
 def anchored_vwap(

@@ -74,6 +74,8 @@ def _add_trace(fig, trace, row, start, show_legend=True):
         return
 
     mode = "markers" if trace.kind == "markers" else "lines"
+    hover = {"hovertemplate": "%{y:,.4f}<extra>" + trace.name + "</extra>"} \
+        if trace.hover else {"hoverinfo": "skip"}
     fig.add_trace(
         go.Scatter(
             x=y.index, y=y.to_numpy(), name=trace.name, mode=mode,
@@ -81,8 +83,7 @@ def _add_trace(fig, trace, row, start, show_legend=True):
             marker=dict(color=trace.color, size=trace.marker_size, symbol=trace.marker_symbol),
             fill=trace.fill, fillcolor=trace.fillcolor, opacity=trace.opacity,
             showlegend=show_legend and trace.legend,
-            connectgaps=False,
-            hovertemplate="%{y:,.4f}<extra>" + trace.name + "</extra>",
+            connectgaps=False, **hover,
         ),
         row=row, col=1,
     )

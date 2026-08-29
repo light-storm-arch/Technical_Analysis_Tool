@@ -713,7 +713,3 @@ long histories are not internally consistent.  Undefined for ratio charts.
 """,
     ),
 ]}
-
-
-def entry_for(key: str) -> Entry | None:
-    return ENTRIES.get(key)
